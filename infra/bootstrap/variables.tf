@@ -3,10 +3,10 @@ variable "aws_region" {
   default = "us-east-1"
 }
 
-variable "github_repository" {
-  description = "GitHub owner/repository allowed to assume the CI roles."
+variable "github_oidc_subject_prefix" {
+  description = "Exact repository sub_claim_prefix from GitHub's OIDC configuration, including immutable owner and repository IDs."
   type        = string
-  default     = "Sharkgrr/portfolio"
+  default     = "repo:Sharkgrr@49848323/portfolio@1414825854"
 }
 
 variable "plan_branches" {

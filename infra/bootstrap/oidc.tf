@@ -28,7 +28,7 @@ resource "aws_iam_role" "plan" {
       Condition = {
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-          "token.actions.githubusercontent.com:sub" = [for branch in sort(tolist(var.plan_branches)) : "repo:${var.github_repository}:ref:refs/heads/${branch}"]
+          "token.actions.githubusercontent.com:sub" = [for branch in sort(tolist(var.plan_branches)) : "${var.github_oidc_subject_prefix}:ref:refs/heads/${branch}"]
         }
       }
     }]
@@ -46,7 +46,7 @@ resource "aws_iam_role" "apply" {
       Condition = {
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-          "token.actions.githubusercontent.com:sub" = "repo:${var.github_repository}:environment:terraform-production"
+          "token.actions.githubusercontent.com:sub" = "${var.github_oidc_subject_prefix}:environment:terraform-production"
         }
       }
     }]
