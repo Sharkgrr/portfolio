@@ -36,7 +36,7 @@ Then open the URL shown by Vite.
 
 ## Production Monitoring
 
-CloudWatch RUM is prepared for `https://sharkgrr.github.io/portfolio/` in `us-east-1`: section page views, successful/failed HTTP requests and JavaScript/React errors, with 100% session sampling and cookies disabled. Collection starts only in a configured production build. Terraform creates the app monitor and its Cognito/IAM authorization; the GitHub Pages workflow consumes its public IDs through Actions variables. See [infrastructure and activation instructions](infra/rum/README.md). Run `npm test` for the frontend checks. AWS provisioning and production delivery must be verified separately after authentication and deployment.
+CloudWatch RUM is configured for `https://sharkgrr.github.io/portfolio/` in `us-east-1`: section page views, successful/failed HTTP requests and JavaScript/React errors, with 100% session sampling and cookies disabled. The **Terraform RUM** workflow validates and plans infrastructure changes, then applies on `release-candidate` using scoped AWS OIDC roles and versioned S3 remote state. Feature-branch runs plan only. The separate GitHub Pages workflow consumes public RUM IDs through Actions variables. See [infrastructure and activation instructions](infra/rum/README.md) and [administrator bootstrap](infra/bootstrap/README.md). Run `npm test` for the frontend checks; production event delivery is verified separately in CloudWatch RUM.
 
 ## Backend Java
 

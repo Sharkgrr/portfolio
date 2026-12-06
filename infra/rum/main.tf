@@ -1,3 +1,5 @@
+data "aws_caller_identity" "current" {}
+
 resource "aws_cognito_identity_pool" "rum" {
   identity_pool_name               = "${var.app_monitor_name}-rum"
   allow_unauthenticated_identities = true
@@ -28,8 +30,9 @@ data "aws_iam_policy_document" "rum_assume_role" {
 }
 
 resource "aws_iam_role" "rum_guest" {
-  name               = "${var.app_monitor_name}-rum-guest"
-  assume_role_policy = data.aws_iam_policy_document.rum_assume_role.json
+  name                 = "${var.app_monitor_name}-rum-guest"
+  assume_role_policy   = data.aws_iam_policy_document.rum_assume_role.json
+  permissions_boundary = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/${var.app_monitor_name}-rum-guest-boundary"
 }
 
 resource "aws_rum_app_monitor" "portfolio" {
