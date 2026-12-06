@@ -15,6 +15,7 @@
     "@assistant-ui/react": "^0.15.38",
     "@mastra/core": "^1.85.0",
     "@vitejs/plugin-react": "^5.0.4",
+    "aws-rum-web": "^3.2.1",
     "lucide-react": "^0.545.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
@@ -23,5 +24,11 @@
   },
   "devDependencies": {
     "concurrently": "^10.0.7"
+  },
+  "overrides": {
+    "@aws-rum/web-core": {
+      "uuid": "^11.1.1"
+    },
+    "cross-spawn": "^7.1.1"
   }
 }

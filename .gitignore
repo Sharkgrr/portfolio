@@ -11,3 +11,13 @@ backend/target/
 
 .DS_Store
 Thumbs.db
+
+# Terraform cache, local configuration, state and plans
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+crash.log

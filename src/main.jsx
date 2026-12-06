@@ -2,8 +2,10 @@ import React, { Suspense, lazy, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Award, BookOpen, Cloud, CodeXml, Compass, Download, Gamepad2, GitBranch, GraduationCap, House, Layers, Medal, Network, Orbit, PanelsTopLeft, Rocket, Server, ShieldCheck, Sprout, UserRound } from 'lucide-react'
 import { workNotes, challenges, toolkit } from './portfolioContent'
+import { createMonitoring } from './monitoring.js'
 import './portfolio.css'
 
+const monitoring = createMonitoring(import.meta.env, window.location)
 const RoleFit = lazy(() => import('./RoleFit'))
 const LINKEDIN_URL = 'https://www.linkedin.com/in/raphaelaoliveirajava'
 const resumeUrl = new URL('./assets/resume.pdf', import.meta.url).href
@@ -155,6 +157,7 @@ function Portfolio() {
     return () => window.removeEventListener('hashchange', syncRoute)
   }, [])
   useEffect(() => {
+    monitoring.recordPageView(route)
     if (route === 'role-fit') setGuideOpened(true)
     const title = sections.find(section => section.id === route)?.label || (route === 'role-fit' ? 'Ask the guide' : route === 'skills' ? 'Toolkit' : 'Engineering challenge')
     document.title = `${title} — Raphaela Oliveira | Software Engineer`
@@ -173,4 +176,13 @@ function Portfolio() {
   return <div className="portfolio"><a className="skipLink" href="#content" onClick={event => { event.preventDefault(); document.getElementById('content')?.focus() }}>Skip to content</a><Sidebar route={route} /><div className="pageShell" data-page={route}><PageHeader route={route} /><main id="content" tabIndex={-1}>{pages[route]}{(guideOpened || route === 'role-fit') && <div className="guideWrap" hidden={route !== 'role-fit'}><Suspense fallback={<p role="status">Opening the guide…</p>}><RoleFit question={guideQuestion} /></Suspense></div>}</main><Footer /></div></div>
 }
 
-createRoot(document.getElementById('root')).render(<Portfolio />)
+createRoot(document.getElementById('root'), import.meta.env.PROD ? {
+  onUncaughtError(error, errorInfo) {
+    monitoring.recordError(error)
+    console.error(error, errorInfo.componentStack)
+  },
+  onCaughtError(error, errorInfo) {
+    monitoring.recordError(error)
+    console.error(error, errorInfo.componentStack)
+  },
+} : undefined).render(<Portfolio />)

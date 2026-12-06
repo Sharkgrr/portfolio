@@ -34,6 +34,10 @@ npm run dev
 
 Then open the URL shown by Vite.
 
+## Production Monitoring
+
+CloudWatch RUM is prepared for `https://sharkgrr.github.io/portfolio/` in `us-east-1`: section page views, successful/failed HTTP requests and JavaScript/React errors, with 100% session sampling and cookies disabled. Collection starts only in a configured production build. Terraform creates the app monitor and its Cognito/IAM authorization; the GitHub Pages workflow consumes its public IDs through Actions variables. See [infrastructure and activation instructions](infra/rum/README.md). Run `npm test` for the frontend checks. AWS provisioning and production delivery must be verified separately after authentication and deployment.
+
 ## Backend Java
 
 The backend is not required for the first portfolio version. The `backend/` folder provides a Spring Boot base for a future API, such as contact handling, dynamic projects, or an admin panel.
