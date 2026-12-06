@@ -34,6 +34,17 @@ The local `portfolio-terraform` profile uses `credential_process` because the Te
 
 The repository variables `AWS_RUM_PLAN_ROLE_ARN` and `AWS_RUM_APPLY_ROLE_ARN` must match these outputs. The `terraform-production` GitHub environment must use **Selected branches and tags** with only the `release-candidate` branch allowed. That environment rule is necessary because the apply role's OIDC subject names the environment rather than the branch.
 
+## Provider lock maintenance
+
+Both Terraform modules commit checksums for `linux_amd64` (GitHub Actions) and `windows_amd64` (local development). When updating provider selections, regenerate both lockfiles from the official registry before committing:
+
+```powershell
+terraform -chdir=infra/bootstrap providers lock -platform=linux_amd64 -platform=windows_amd64
+terraform -chdir=infra/rum providers lock -platform=linux_amd64 -platform=windows_amd64
+```
+
+Keep `-lockfile=readonly` in CI. The ZIP checksums (`zh:`) authenticate downloaded archives, while platform-specific `h1:` checksums verify the extracted packages used by `validate`, `plan` and `apply`. Recording both platforms allows CI to validate the cached Linux package without modifying the lockfile.
+
 ## Access boundaries
 
 - Plan: only the exact `release-candidate` and `feat/cloudwatch-rum` refs can authenticate. It can read the RUM resources and their state and create/delete the lockfile. It cannot write state or change infrastructure.
