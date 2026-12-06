@@ -2,9 +2,15 @@ const PRODUCTION_HOST = 'sharkgrr.github.io'
 const PRODUCTION_PATH = '/portfolio/'
 
 export function getRumSettings(env, location) {
-  if (!env.PROD || env.VITE_RUM_ENABLED === 'false' ||
-      location.hostname !== PRODUCTION_HOST || !location.pathname.startsWith(PRODUCTION_PATH) ||
-      !env.VITE_RUM_APP_MONITOR_ID || !env.VITE_RUM_IDENTITY_POOL_ID) return null
+  if (
+    !env.PROD ||
+    env.VITE_RUM_ENABLED === 'false' ||
+    location.hostname !== PRODUCTION_HOST ||
+    !location.pathname.startsWith(PRODUCTION_PATH) ||
+    !env.VITE_RUM_APP_MONITOR_ID ||
+    !env.VITE_RUM_IDENTITY_POOL_ID
+  )
+    return null
 
   return {
     applicationId: env.VITE_RUM_APP_MONITOR_ID,
@@ -22,23 +28,37 @@ export function getRumSettings(env, location) {
 }
 
 // Initialize once, outside React. Loading or sending telemetry must never block the site.
-export function createMonitoring(env, location, {
-  loadClient = () => import('aws-rum-web'),
-  warn = () => console.warn('CloudWatch RUM is unavailable; the portfolio remains available.'),
-} = {}) {
+export function createMonitoring(
+  env,
+  location,
+  {
+    loadClient = () => import('aws-rum-web'),
+    warn = () => console.warn('CloudWatch RUM is unavailable; the portfolio remains available.'),
+  } = {},
+) {
   const settings = getRumSettings(env, location)
   let client
   let lastPageId
   const ready = settings
-    ? Promise.resolve().then(loadClient).then(({ AwsRum }) => {
-      client = new AwsRum(settings.applicationId, settings.applicationVersion, settings.region, settings.config)
-    }).catch(warn)
+    ? Promise.resolve()
+        .then(loadClient)
+        .then(({ AwsRum }) => {
+          client = new AwsRum(
+            settings.applicationId,
+            settings.applicationVersion,
+            settings.region,
+            settings.config,
+          )
+        })
+        .catch(warn)
     : Promise.resolve()
 
   function send(method, value) {
-    return ready.then(() => {
-      if (client) client[method](value)
-    }).catch(warn)
+    return ready
+      .then(() => {
+        return client?.[method](value)
+      })
+      .catch(warn)
   }
 
   return {

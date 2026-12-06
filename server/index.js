@@ -1,5 +1,5 @@
-import { createServer } from 'node:http'
 import { Agent } from '@mastra/core/agent'
+import { createChatServer } from './app.js'
 import { topics } from '../src/roleFitKnowledge.js'
 import { workNotes } from '../src/portfolioContent.js'
 
@@ -10,38 +10,10 @@ const agent = new Agent({
   model: process.env.MASTRA_MODEL || 'openai/gpt-4o-mini',
 })
 
-const send = (res, status, body) => {
-  res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
-  res.end(JSON.stringify(body))
-}
-const server = createServer(async (req, res) => {
-  const origin = req.headers.origin
-  if (origin && origin === process.env.ALLOWED_ORIGIN) {
-    res.setHeader('Access-Control-Allow-Origin', origin)
-    res.setHeader('Vary', 'Origin')
-    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
-  }
-  if (req.url === '/api/chat' && req.method === 'OPTIONS') {
-    res.writeHead(204)
-    return res.end()
-  }
-  if (req.url !== '/api/chat' || req.method !== 'POST') return send(res, 404, { error: 'Not found' })
-  if (!process.env.OPENAI_API_KEY) return send(res, 503, { error: 'AI guide is not configured. Explore the curated notes below instead.' })
-  let body = ''
-  try {
-    for await (const chunk of req) {
-      body += chunk
-      if (Buffer.byteLength(body) > 20000) return send(res, 413, { error: 'Conversation is too long.' })
-    }
-    const { messages } = JSON.parse(body)
-    if (!Array.isArray(messages) || !messages.length || messages.length > 12 || messages.some(m => !m || !['user', 'assistant'].includes(m.role) || typeof m.content !== 'string' || !m.content.trim() || m.content.length > 4000) || messages.at(-1).role !== 'user') return send(res, 400, { error: 'Invalid conversation.' })
-    const result = await agent.generate(messages, { abortSignal: AbortSignal.timeout(30000) })
-    if (!result.text?.trim()) throw new Error('Empty response')
-    send(res, 200, { text: result.text })
-  } catch (error) {
-    send(res, error instanceof SyntaxError ? 400 : 502, { error: error instanceof SyntaxError ? 'Invalid request.' : 'The AI guide is unavailable. You can still explore the curated notes.' })
-  }
+const server = createChatServer({
+  generate: (messages, options) => agent.generate(messages, options),
+  configured: Boolean(process.env.OPENAI_API_KEY),
+  allowedOrigin: process.env.ALLOWED_ORIGIN,
 })
 const host = process.env.HOST || '127.0.0.1'
 const port = Number(process.env.PORT || 4111)

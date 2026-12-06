@@ -1,10 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { portfolioChatAdapter } from '../src/chatAdapter.js'
+import { buildChatHistory, portfolioChatAdapter } from '../src/chatAdapter.js'
+import { MAX_REQUEST_BYTES, conversationByteLength } from '../shared/chatProtocol.js'
 
-const userMessage = text => ({ role: 'user', content: [{ type: 'text', text }] })
+const userMessage = (text) => ({ role: 'user', content: [{ type: 'text', text }] })
 
-test('the chat adapter sends bounded recent text history to the Mastra endpoint', async t => {
+test('the chat adapter sends bounded recent text history to the Mastra endpoint', async (t) => {
   let request
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     request = { url, ...options }
@@ -22,11 +23,8 @@ test('the chat adapter sends bounded recent text history to the Mastra endpoint'
   assert.equal(result.content[0].text, 'A grounded answer.')
 })
 
-test('server errors and empty answers recover with explicit curated portfolio notes', async t => {
-  for (const response of [
-    { ok: false },
-    { ok: true, json: async () => ({ text: ' ' }) },
-  ]) {
+test('server errors and empty answers recover with explicit curated portfolio notes', async (t) => {
+  for (const response of [{ ok: false }, { ok: true, json: async () => ({ text: ' ' }) }]) {
     const mock = t.mock.method(globalThis, 'fetch', async () => response)
     const result = await portfolioChatAdapter.run({
       messages: [userMessage('Java API')],
@@ -38,11 +36,55 @@ test('server errors and empty answers recover with explicit curated portfolio no
   }
 })
 
-test('cancelling a request propagates cancellation instead of displaying a fallback', async t => {
+test('cancelling a request propagates cancellation instead of displaying a fallback', async (t) => {
   const controller = new AbortController()
   controller.abort()
-  t.mock.method(globalThis, 'fetch', async () => { throw controller.signal.reason })
-  await assert.rejects(portfolioChatAdapter.run({
-    messages: [userMessage('React')], abortSignal: controller.signal,
-  }), { name: 'AbortError' })
+  t.mock.method(globalThis, 'fetch', async () => {
+    throw controller.signal.reason
+  })
+  await assert.rejects(
+    portfolioChatAdapter.run({
+      messages: [userMessage('React')],
+      abortSignal: controller.signal,
+    }),
+    { name: 'AbortError' },
+  )
+})
+
+test('long Unicode conversations stay within the server byte budget and keep the newest question', () => {
+  const messages = Array.from({ length: 11 }, (_, index) =>
+    userMessage(`${index}: ${'東京'.repeat(1800)}`),
+  )
+  const history = buildChatHistory(messages)
+  assert.ok(conversationByteLength(history) <= MAX_REQUEST_BYTES)
+  assert.ok(history.length < messages.length)
+  assert.equal(history.at(-1).content, messages.at(-1).content[0].text)
+})
+
+test('non-text messages do not discard useful earlier conversation context', () => {
+  const messages = [
+    userMessage('Java API'),
+    ...Array.from({ length: 15 }, () => ({ role: 'assistant', content: [{ type: 'image' }] })),
+    userMessage('How did you test it?'),
+  ]
+  assert.deepEqual(
+    buildChatHistory(messages).map((message) => message.content),
+    ['Java API', 'How did you test it?'],
+  )
+})
+
+test('empty questions and already-cancelled requests never call the API', async (t) => {
+  const request = t.mock.method(globalThis, 'fetch', async () => {
+    throw new Error('Unexpected request')
+  })
+  await portfolioChatAdapter.run({
+    messages: [userMessage(' ')],
+    abortSignal: new AbortController().signal,
+  })
+  const controller = new AbortController()
+  controller.abort()
+  await assert.rejects(
+    portfolioChatAdapter.run({ messages: [userMessage('React')], abortSignal: controller.signal }),
+  )
+  assert.equal(request.mock.callCount(), 0)
 })
