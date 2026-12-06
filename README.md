@@ -28,7 +28,8 @@ Requires Node >=22.13. Install dependencies with `npm ci`, copy `.env.example` t
 - `server/index.js`: Mastra agent configuration and server startup.
 - `server/app.js`: HTTP transport, validation, CORS and request cancellation.
 - `shared/chatProtocol.js`: conversation limits shared by the frontend and server.
-- `infra/`: Terraform modules for RUM and its automation bootstrap.
+- `infra/rum/`: CloudWatch monitor and Cognito/IAM permissions for browser telemetry.
+- `infra/bootstrap/`: S3 remote state, GitHub OIDC roles and the browser permissions boundary.
 
 ## AI guide and deployment
 
@@ -48,12 +49,10 @@ CloudWatch RUM is configured for `https://sharkgrr.github.io/portfolio/` in `us-
 
 The **Terraform RUM** workflow validates and plans infrastructure changes, then applies on `release-candidate` using scoped AWS OIDC roles and versioned S3 remote state. Feature-branch runs plan only. The frontend build consumes public RUM IDs through GitHub Actions variables.
 
+The Terraform modules support monitoring and its automation; GitHub Pages hosts the site. Bootstrap is maintained separately so the RUM workflow cannot change its own AWS permissions. Both modules describe existing AWS resources and must remain available for maintenance. Each module keeps its backend and provider configuration in `versions.tf`, with backend values in `backend.hcl`.
+
 See the [RUM configuration and verification guide](infra/rum/README.md) and [administrator bootstrap](infra/bootstrap/README.md). Production event delivery is verified separately in CloudWatch RUM.
 
 ## Design parity
 
 The implementation is the visual source of truth. For visual changes, verify desktop and mobile in the browser before refreshing editable canvas imports from the running site. Imported layers are snapshots rather than automatic two-way synchronization.
-
-## Optional Java API
-
-`backend/` is an independent Spring Boot starter for future API work. It is not used by the current frontend or AI guide. To run it, install Java 21 and Maven, then execute `mvn spring-boot:run` from that directory.
