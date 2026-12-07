@@ -94,15 +94,14 @@ export default function About() {
           <Eyebrow>Career / banking to aerospace</Eyebrow>
           <h1 id="about-title">
             One engineer.
-            <br />
-            End-to-end delivery.
+            <br />A backend foundation.
           </h1>
           <p>
             Software engineer at Blue Origin.
             <br />
             5+ years across banking and aerospace.
             <br />
-            From the first commit to production.
+            Java and Kotlin APIs, production support, and cloud delivery.
           </p>
           <LinkedIn className="textLink">
             Connect on LinkedIn <ArrowUpRight size={16} aria-hidden="true" />

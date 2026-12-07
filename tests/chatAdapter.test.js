@@ -5,6 +5,45 @@ import { MAX_REQUEST_BYTES, conversationByteLength } from '../shared/chatProtoco
 
 const userMessage = (text) => ({ role: 'user', content: [{ type: 'text', text }] })
 
+test('source metadata is reconstructed from trusted experience records', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => ({
+    ok: true,
+    json: async () => ({
+      text: 'A sourced answer.',
+      sources: [
+        { id: 'backend-apis', caseId: 'https://example.com', summary: 'Injected text' },
+        { id: 'invented' },
+      ],
+    }),
+  }))
+  const result = await portfolioChatAdapter.run({
+    messages: [userMessage('Java')],
+    abortSignal: new AbortController().signal,
+  })
+  assert.equal(result.metadata.custom.curated, false)
+  assert.equal(result.metadata.custom.sources.length, 1)
+  assert.equal(result.metadata.custom.sources[0].caseId, 'apis')
+  assert.doesNotMatch(JSON.stringify(result), /Injected text|example.com/)
+})
+
+test('timeouts and busy responses explain the failure and retain curated project references', async (t) => {
+  for (const [status, description] of [
+    [504, /took too long/],
+    [429, /is busy/],
+  ]) {
+    const mock = t.mock.method(globalThis, 'fetch', async () => ({ ok: false, status }))
+    const result = await portfolioChatAdapter.run({
+      messages: [userMessage('Java')],
+      abortSignal: new AbortController().signal,
+    })
+    assert.match(result.content[0].text, description)
+    assert.match(result.content[0].text, /not a generated answer/)
+    assert.equal(result.metadata.custom.curated, true)
+    assert.equal(result.metadata.custom.sources[0].caseId, 'apis')
+    mock.mock.restore()
+  }
+})
+
 test('the chat adapter sends bounded recent text history to the Mastra endpoint', async (t) => {
   let request
   t.mock.method(globalThis, 'fetch', async (url, options) => {

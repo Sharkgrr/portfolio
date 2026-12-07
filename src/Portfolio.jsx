@@ -67,7 +67,7 @@ export default function Portfolio({ monitoring }) {
           {(guideOpened || route === 'role-fit') && (
             <div className="guideWrap" hidden={route !== 'role-fit'}>
               <Suspense fallback={<p role="status">Opening the guide…</p>}>
-                <RoleFit question={guideQuestion} />
+                <RoleFit question={guideQuestion} openWork={openWork} />
               </Suspense>
             </div>
           )}

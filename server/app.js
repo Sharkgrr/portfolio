@@ -1,5 +1,6 @@
 import { createServer } from 'node:http'
 import { CHAT_TIMEOUT_MS, MAX_REQUEST_BYTES, isValidConversation } from '../shared/chatProtocol.js'
+import { parseGuideAnswer } from '../shared/guideSources.js'
 
 class RequestError extends Error {
   constructor(status, message) {
@@ -110,7 +111,9 @@ export function createChatServer({
     try {
       const result = await generate(messages, { abortSignal })
       if (typeof result?.text !== 'string' || !result.text.trim()) throw new Error('Empty response')
-      sendJson(response, 200, { text: result.text })
+      const answer = parseGuideAnswer(result.text)
+      if (!answer.text) throw new Error('Empty response')
+      sendJson(response, 200, answer)
     } catch {
       const status = abortSignal.reason?.name === 'TimeoutError' ? 504 : 502
       sendJson(response, status, {

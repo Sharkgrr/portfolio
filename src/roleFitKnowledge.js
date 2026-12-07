@@ -1,36 +1,36 @@
-export const topics = [
+import { experience } from '../shared/experience.js'
+
+const topicPrompts = [
   {
+    id: 'backend-apis',
     label: 'Build an API',
     keywords: /\b(api|apis|java|kotlin|backend|spring)\b/i,
-    source: 'Itaú Unibanco',
-    experience:
-      'I built Java and Kotlin APIs with Spring Boot for insurance quotes, financing simulations, and secure customer access.',
     question: 'How did you test a change to an insurance quote API before release?',
   },
   {
+    id: 'product-interfaces',
     label: 'Build a product interface',
     keywords: /\b(react|frontend|interface|interfaces|manual|spreadsheet|ui)\b/i,
-    source: 'Blue Origin',
-    experience:
-      'I built React workflows backed by APIs to help people move spreadsheet-based work into a shared interface.',
     question: 'How did you decide what users could edit and what the interface should protect?',
   },
   {
+    id: 'cloud-delivery',
     label: 'Automate deployments',
     keywords: /\b(deploy\w*|terraform|ci\/cd|cloud|automat\w*)\b/i,
-    source: 'Blue Origin',
-    experience: 'I used Terraform and CI/CD to automate deployments and make releases repeatable.',
     question: 'Which manual step did you automate first, and how did you verify the result?',
   },
   {
+    id: 'production-support',
     label: 'Investigate production issues',
     keywords: /\b(production|issues|logs|monitor\w*|splunk|cloudwatch|timeout\w*)\b/i,
-    source: 'Itaú Unibanco',
-    experience:
-      'I supported APIs after release and used logs and monitoring tools, including Splunk and CloudWatch, to investigate production issues.',
     question: 'What would you check first if a financing API started timing out?',
   },
 ]
+export const topics = topicPrompts.map((topic) => {
+  const fact = experience.find((item) => item.id === topic.id)
+  return { ...topic, source: fact.source, experience: fact.statement, caseId: fact.caseId }
+})
+
 export function replyFor(message) {
   const exact = topics.find((topic) => topic.label === message)
   const matches = exact

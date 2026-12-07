@@ -8,26 +8,13 @@ export default function Work({ ask, selectedCase }) {
   return (
     <section className="workPage sectionPad" aria-labelledby="work-title">
       <div className="sectionHeading">
-        <h1 id="work-title">Engineering in practice.</h1>
+        <h1 id="work-title">Backend engineering in practice.</h1>
         <Eyebrow>Selected experience / 01—03</Eyebrow>
       </div>
       <div className="workGrid">
-        <article className="workCard procurement">
-          <div className="caseMeta">
-            <Eyebrow>01 / Blue Origin</Eyebrow>
-            <Eyebrow>Procurement automation</Eyebrow>
-          </div>
-          <div className="workVisual">
-            <strong className="metric">~3 days → hours</strong>
-            <Eyebrow>Overall processing time</Eyebrow>
-          </div>
-          <h2>Spreadsheets → shared portal.</h2>
-          <p>Supplier registration for 30+ commodity managers.</p>
-          <CaseDetails note={note('interfaces')} ask={ask} open={selectedCase === 'interfaces'} />
-        </article>
         <article className="workCard backend">
           <div className="caseMeta">
-            <Eyebrow>02 / Itaú Unibanco</Eyebrow>
+            <Eyebrow>01 / Itaú Unibanco</Eyebrow>
             <Eyebrow>Backend engineering</Eyebrow>
           </div>
           <div className="workVisual languageVisual">
@@ -37,6 +24,19 @@ export default function Work({ ask, selectedCase }) {
           <h2>APIs people rely on.</h2>
           <p>Insurance quotes. Financing. Secure access.</p>
           <CaseDetails note={note('apis')} ask={ask} open={selectedCase === 'apis'} />
+        </article>
+        <article className="workCard procurement">
+          <div className="caseMeta">
+            <Eyebrow>02 / Blue Origin</Eyebrow>
+            <Eyebrow>Procurement automation</Eyebrow>
+          </div>
+          <div className="workVisual">
+            <strong className="metric">~3 days → hours</strong>
+            <Eyebrow>Overall processing time</Eyebrow>
+          </div>
+          <h2>Spreadsheets → shared portal.</h2>
+          <p>Supplier registration for 30+ commodity managers.</p>
+          <CaseDetails note={note('interfaces')} ask={ask} open={selectedCase === 'interfaces'} />
         </article>
       </div>
       <article className="deliveryCard">

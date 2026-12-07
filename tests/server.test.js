@@ -68,6 +68,29 @@ test('malformed JSON, null and invalid conversations return 400 without invoking
   assert.equal(calls, 0)
 })
 
+test('citations resolve only to documented experience and do not expose model-supplied links', async (t) => {
+  const { post } = await startServer(t, {
+    generate: async () => ({
+      text: 'Java APIs. [experience:backend-apis] [experience:backend-apis] [experience:https://example.com] [experience:invented]',
+    }),
+  })
+  const response = await post({ messages })
+  const answer = await response.json()
+  assert.equal(response.status, 200)
+  assert.equal(answer.text, 'Java APIs.')
+  assert.equal(answer.sources.length, 1)
+  assert.equal(answer.sources[0].caseId, 'apis')
+  assert.equal(answer.sources[0].id, 'backend-apis')
+  assert.doesNotMatch(JSON.stringify(answer), /example.com|invented/)
+})
+
+test('citation-only provider responses are treated as empty answers', async (t) => {
+  const { post } = await startServer(t, {
+    generate: async () => ({ text: '[experience:backend-apis]' }),
+  })
+  assert.equal((await post({ messages })).status, 502)
+})
+
 test('oversized request bodies return an HTTP 413 response instead of resetting the socket', async (t) => {
   const { post } = await startServer(t)
   const response = await post({ messages: [{ role: 'user', content: 'x'.repeat(21000) }] })

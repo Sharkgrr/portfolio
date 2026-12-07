@@ -1,11 +1,14 @@
+import { experience } from '../shared/experience.js'
+
+const fact = (id) => experience.find((item) => item.id === id)
+
 export const workNotes = [
   {
     id: 'apis',
     title: 'Behind a simpler quote.',
     company: 'Itaú Unibanco',
     category: 'Backend engineering',
-    summary:
-      'Java and Kotlin APIs for insurance quotes, financing simulations and secure customer access.',
+    summary: fact('backend-apis').summary,
     tools: ['Java', 'Kotlin', 'Spring Boot', 'SQL'],
     question:
       'How does your experience building insurance quote APIs translate to a new backend project?',
@@ -53,8 +56,7 @@ export const workNotes = [
     title: 'From spreadsheet to shared workflow.',
     company: 'Blue Origin',
     category: 'Product interfaces',
-    summary:
-      'React workflows backed by APIs, helping people move spreadsheet-based work into a shared interface.',
+    summary: fact('product-interfaces').summary,
     tools: ['React', 'REST APIs', 'Product UI'],
     question: 'How do you approach turning spreadsheet-based work into a shared React interface?',
     stages: [
@@ -95,7 +97,7 @@ export const workNotes = [
     title: 'A repeatable path to production.',
     company: 'Blue Origin',
     category: 'Cloud & delivery',
-    summary: 'Terraform and CI/CD to automate deployments and make releases repeatable.',
+    summary: fact('cloud-delivery').summary,
     tools: ['Terraform', 'AWS', 'CI/CD'],
     question: 'How have you used Terraform and CI/CD to make deployments repeatable?',
     stages: [

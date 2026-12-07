@@ -1007,6 +1007,26 @@ textarea:focus-visible {
 .toolDetail p {
   color: var(--muted);
 }
+.guideSources {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+}
+.guideSource {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.guideSource:hover {
+  border-color: var(--gold);
+}
+.guideSource > span {
+  font-size: 13px;
+}
 .guideWrap {
   padding: 64px 56px;
 }

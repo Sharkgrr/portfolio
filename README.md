@@ -23,7 +23,8 @@ Requires Node >=22.13. Install dependencies with `npm ci`, copy `.env.example` t
 - `src/pages/` and `src/components/`: page content and shared interface components.
 - `src/routes.js`: route validation, legacy aliases and page titles.
 - `src/portfolio.css`: the active interface stylesheet.
-- `src/portfolioContent.js` and `src/roleFitKnowledge.js`: experience facts, illustrative walkthroughs and curated answers.
+- `shared/experience.js`: public experience records with stable IDs, skills and linked case IDs, shared by the guide and portfolio summaries. Add only documented facts; missing evidence does not establish a missing skill.
+- `src/portfolioContent.js` and `src/roleFitKnowledge.js`: illustrative walkthroughs and curated answers derived from the shared experience records.
 - `src/chatAdapter.js`: Assistant UI adapter and bounded conversation history.
 - `server/index.js`: Mastra agent configuration and server startup.
 - `server/app.js`: HTTP transport, validation, CORS and request cancellation.
@@ -34,6 +35,10 @@ Requires Node >=22.13. Install dependencies with `npm ci`, copy `.env.example` t
 ## AI guide and deployment
 
 The guide loads on demand and retains its conversation while navigating between sections. Work and challenge buttons can send a contextual question to it. Verified experience is distinct from illustrative engineering scenarios. Responses may contain mistakes; the interface explicitly falls back to curated notes on service failure.
+
+The guide can cite experience records with `[experience:record-id]`. The server removes these markers and resolves only known IDs into source metadata. The client reconstructs source cards from its own experience base; selecting a card opens the corresponding work walkthrough without resetting the conversation. References indicate evidence selected by the model, not independent verification of its answer. Missing information must be described as undocumented rather than a missing qualification.
+
+Offline notes have a distinct message label and project references. Timeout and busy responses explain why the generated answer is unavailable. These notes relate to the latest question and do not constitute a contextual AI response. Source metadata is not sent back as conversation text.
 
 Conversation history is limited to 11 nonempty messages, 4,000 characters per message and 20,000 UTF-8 bytes per request. Older messages are discarded first to stay within the server budget. The server cancels provider requests when the visitor disconnects or the request times out.
 

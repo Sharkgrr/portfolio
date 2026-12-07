@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { createContext, useContext, useEffect, useRef } from 'react'
 import { Compass, Square } from 'lucide-react'
 import {
   ThreadPrimitive,
@@ -10,15 +10,41 @@ import {
   useLocalRuntime,
 } from '@assistant-ui/react'
 import { portfolioChatAdapter } from './chatAdapter.js'
+import { resolveSources } from '../shared/guideSources.js'
+
+const OpenWorkContext = createContext(null)
 
 function GuideMessage() {
   const isUser = useAuiState((state) => state.message.role === 'user')
+  const custom = useAuiState((state) => state.message.metadata?.custom)
+  const openWork = useContext(OpenWorkContext)
+  const sources = resolveSources(custom?.sources?.map?.((source) => source?.id))
   return (
     <MessagePrimitive.Root className={`guideMessage ${isUser ? 'visitorMessage' : 'noteMessage'}`}>
-      <span className="eyebrow">{isUser ? 'Your question' : 'Portfolio guide'}</span>
+      <span className="eyebrow">
+        {isUser
+          ? 'Your question'
+          : custom?.curated
+            ? 'Curated notes / AI offline'
+            : 'Portfolio guide'}
+      </span>
       <div className="messageText">
         <MessagePrimitive.Content />
       </div>
+      {!isUser && sources.length > 0 && (
+        <div className="guideSources" aria-label="Related experience">
+          <span className="eyebrow">
+            {custom?.curated ? 'Explore these notes' : 'Experience cited by the guide'}
+          </span>
+          {sources.map((source) => (
+            <button key={source.id} className="guideSource" onClick={() => openWork(source.caseId)}>
+              <strong>{source.source}</strong>
+              <span>{source.summary}</span>
+              <span className="textLink">Explore this work →</span>
+            </button>
+          ))}
+        </div>
+      )}
       <MessagePrimitive.Error>
         <p role="alert">This response was interrupted. Please try your question again.</p>
       </MessagePrimitive.Error>
@@ -44,16 +70,20 @@ function Guide({ question }) {
         <span className="eyebrow">
           <Compass size={16} /> A conversation with context
         </span>
-        <h1 id="guide-title">Follow your curiosity.</h1>
-        <p>Ask about my work, a technical challenge or where my experience connects with yours.</p>
+        <h1 id="guide-title">Explore the experience behind the code.</h1>
+        <p>
+          Ask about my APIs, production support or cloud delivery. Follow the references to explore
+          the work behind an answer.
+        </p>
       </div>
       <ThreadPrimitive.Root className="guideThread">
         {isEmpty && (
           <div className="guideStarters">
             {[
-              'How do you move spreadsheet-based work into a React interface?',
-              'How does your Java and Kotlin experience connect to API design?',
-              'What would you investigate when an API starts timing out?',
+              'What Java and Kotlin APIs has Raphaela worked on?',
+              'What experience does Raphaela have investigating production issues?',
+              'How has Raphaela used Terraform and CI/CD?',
+              'Which parts of her backend experience would be useful to discuss in an interview?',
             ].map((prompt) => (
               <button
                 className="textChoice"
@@ -120,17 +150,20 @@ function Guide({ question }) {
       </ThreadPrimitive.Root>
       <p className="smallPrint">
         AI guide powered by Mastra. Responses may contain mistakes. Questions are sent to the AI
-        provider. Curated notes are available when the guide is offline.
+        provider. Curated notes are available when the guide is offline. Missing information means
+        it is not documented here, not that I lack the skill.
       </p>
     </section>
   )
 }
 
-export default function RoleFit({ question }) {
+export default function RoleFit({ question, openWork }) {
   const runtime = useLocalRuntime(portfolioChatAdapter)
   return (
     <AssistantRuntimeProvider runtime={runtime}>
-      <Guide question={question} />
+      <OpenWorkContext.Provider value={openWork}>
+        <Guide question={question} />
+      </OpenWorkContext.Provider>
     </AssistantRuntimeProvider>
   )
 }

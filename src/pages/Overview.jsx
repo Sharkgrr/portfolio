@@ -49,19 +49,19 @@ export default function Overview() {
         />
         <div className="heroShade" aria-hidden="true" />
         <div className="heroCopy">
-          <Eyebrow>Software engineer / curious by nature</Eyebrow>
+          <Eyebrow>Software engineer / backend & cloud</Eyebrow>
           <h1 id="home-title">
             Hi, I’m Raphaela.
             <br />
-            Engineer. Explorer.
+            APIs. Cloud. Delivery.
           </h1>
           <p>
             Software engineer at Blue Origin.
             <br />
-            Gamer, manga reader, and curious traveler.
+            Java, Kotlin and Spring Boot — from APIs to production.
           </p>
           <a className="button primary" href="#work">
-            Explore my work <ArrowDownRight size={20} aria-hidden="true" />
+            Explore backend work <ArrowDownRight size={20} aria-hidden="true" />
           </a>
         </div>
         <div className="heroMeta">

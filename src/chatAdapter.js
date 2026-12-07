@@ -1,4 +1,5 @@
 import { replyFor } from './roleFitKnowledge.js'
+import { resolveSources } from '../shared/guideSources.js'
 import {
   CHAT_TIMEOUT_MS,
   MAX_CHAT_MESSAGES,
@@ -26,14 +27,18 @@ export function buildChatHistory(messages) {
   return history
 }
 
-export function curatedAnswer(question) {
+export function curatedAnswer(question, reason = 'unavailable') {
   const reply = replyFor(question)
   const notes = reply.matches.map(
     (note) =>
       `${note.source}\n${note.experience}\n\nA question to explore together\n${note.question}`,
   )
   return [
-    'The AI guide is unavailable. Here is a curated portfolio note.',
+    reason === 'timeout'
+      ? 'The AI guide took too long to respond. Here are related curated notes, not a generated answer. Try again shortly.'
+      : reason === 'busy'
+        ? 'The AI guide is busy. Here are related curated notes, not a generated answer. Try again shortly.'
+        : 'The AI guide is unavailable. Here are related curated notes, not a generated answer. You can try again shortly.',
     ...notes,
     reply.fallback,
   ]
@@ -44,6 +49,7 @@ export function curatedAnswer(question) {
 export const portfolioChatAdapter = {
   async run({ messages, abortSignal }) {
     const history = buildChatHistory(messages)
+    let reason = 'unavailable'
     try {
       abortSignal.throwIfAborted()
       if (!isValidConversation(history)) throw new Error('No question to send')
@@ -53,13 +59,35 @@ export const portfolioChatAdapter = {
         body: JSON.stringify({ messages: history }),
         signal: AbortSignal.any([abortSignal, AbortSignal.timeout(CHAT_TIMEOUT_MS + 5000)]),
       })
-      if (!response.ok) throw new Error('Guide unavailable')
+      if (!response.ok) {
+        reason =
+          response.status === 429 ? 'busy' : response.status === 504 ? 'timeout' : 'unavailable'
+        throw new Error('Guide unavailable')
+      }
       const data = await response.json()
-      if (!data.text?.trim()) throw new Error('Empty answer')
-      return { content: [{ type: 'text', text: data.text }] }
+      if (typeof data.text !== 'string' || !data.text.trim()) throw new Error('Empty answer')
+      return {
+        content: [{ type: 'text', text: data.text }],
+        metadata: {
+          custom: {
+            sources: resolveSources(data.sources?.map?.((source) => source?.id)),
+            curated: false,
+          },
+        },
+      }
     } catch (error) {
       if (abortSignal.aborted) throw error
-      return { content: [{ type: 'text', text: curatedAnswer(history.at(-1)?.content || '') }] }
+      const question = history.at(-1)?.content || ''
+      if (error.name === 'TimeoutError') reason = 'timeout'
+      return {
+        content: [{ type: 'text', text: curatedAnswer(question, reason) }],
+        metadata: {
+          custom: {
+            sources: resolveSources(replyFor(question).matches.map((note) => note.id)),
+            curated: true,
+          },
+        },
+      }
     }
   },
 }
