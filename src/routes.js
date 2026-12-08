@@ -8,7 +8,6 @@ export const navigationSections = [
 
 const titles = new Map([
   ...navigationSections.map(({ id, label }) => [id, label]),
-  ['role-fit', 'Ask the guide'],
   ['challenge', 'Engineering challenge'],
   ['skills', 'Toolkit'],
 ])

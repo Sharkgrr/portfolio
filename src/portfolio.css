@@ -1027,96 +1027,288 @@ textarea:focus-visible {
 .guideSource > span {
   font-size: 13px;
 }
-.guideWrap {
-  padding: 64px 56px;
+/* Persistent, non-modal chat available alongside every page. */
+.chatWidget {
+  position: fixed;
+  right: max(24px, env(safe-area-inset-right));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
 }
-.guidePage {
-  max-width: 900px;
-  margin-inline: auto;
+.chatLauncher {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 12px 20px;
+  border: 1px solid var(--gold);
+  border-radius: 28px;
+  background: var(--gold);
+  color: var(--bg);
+  font-weight: 600;
+  box-shadow: 0 8px 28px #0006;
 }
-.pageHeading .eyebrow {
-  margin-bottom: 24px;
+.chatLauncher:hover {
+  background: var(--gold-light);
 }
-.pageHeading p {
+.chatPanel {
+  width: min(420px, calc(100vw - 32px));
+  height: min(660px, calc(100dvh - 110px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--gold-line);
+  border-radius: 18px;
+  background: var(--bg);
+  box-shadow: 0 16px 64px #0009;
+}
+.chatHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.chatHeader > svg {
+  color: var(--gold);
+}
+.chatHeader h2 {
+  font-size: 23px;
+}
+.chatHeader span {
   color: var(--muted);
-  margin-top: 20px;
+  font-size: 12px;
 }
+.chatClose {
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+}
+.chatClose:hover {
+  color: var(--text);
+  background: var(--line);
+}
+.chatLoading {
+  padding: 24px;
+}
+.guidePage,
 .guideThread {
-  margin-top: 32px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.guideScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px;
+}
+.guideModes {
+  display: flex;
+  flex-shrink: 0;
+  gap: 6px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.guideModes button {
+  flex: 1;
+  min-height: 44px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 12px;
+}
+.guideModes button[aria-pressed='true'] {
+  color: var(--gold-light);
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+.jobFitForm {
+  display: grid;
+  gap: 12px;
+  font-size: 13px;
+}
+.jobFitForm h3 {
+  font-size: 23px;
+}
+.jobFitForm p,
+.jobFitForm > span,
+.pdfDrop span {
+  color: var(--muted);
+  line-height: 1.5;
+}
+.jobFitForm textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 120px;
+  padding: 12px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 16px;
+}
+.pdfDrop {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px dashed var(--gold-line);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.pdfDrop input {
+  max-width: 100%;
+  font: inherit;
+}
+.jobFitForm button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 .guideStarters {
   display: grid;
-  border-top: 1px solid var(--line);
-  margin-bottom: 24px;
+  gap: 10px;
+}
+.guideStarters p {
+  font-size: 14px;
+  margin-bottom: 8px;
 }
 .textChoice {
-  background: transparent;
-  padding: 18px 0;
-  border-bottom: 1px solid var(--line);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  padding: 12px;
   text-align: left;
+  font-size: 13px;
 }
 .textChoice:hover {
   color: var(--gold-light);
+  border-color: var(--gold);
 }
 .guideMessages {
   display: grid;
-  gap: 24px;
+  gap: 18px;
 }
 .guideMessage {
-  border-top: 1px solid var(--line);
-  padding-top: 24px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--panel);
 }
 .guideMessage .eyebrow {
-  margin-bottom: 15px;
+  margin-bottom: 10px;
+  font-size: 9px;
 }
 .messageText {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.65;
 }
-.visitorMessage .messageText {
-  font: 600 28px/1.4 var(--display);
+.visitorMessage {
+  background: #391820;
+  margin-left: 20px;
 }
 .noteMessage {
-  border-top: 0;
   border-left: 2px solid var(--gold);
-  padding-left: 24px;
 }
 .guideStatus {
-  margin-top: 24px;
+  margin-top: 16px;
   color: var(--muted);
+  font-size: 13px;
 }
-.guideComposer {
-  padding: 24px;
+.guideScroll .plainButton {
+  margin-top: 16px;
+  font-size: 12px;
+}
+.chatPanel .guideComposer {
+  flex-shrink: 0;
+  margin: 0 12px;
+  padding: 12px;
   border: 1px solid var(--line);
+  border-radius: 12px;
   background: var(--panel);
-  margin-block: 28px 16px;
 }
 .guideComposer:focus-within {
   border-color: var(--cyan);
 }
+.guideComposer label {
+  font-size: 9px;
+}
 .guideComposer textarea {
   width: 100%;
-  min-height: 100px;
-  max-height: 280px;
-  resize: vertical;
+  min-height: 50px;
+  max-height: 100px;
+  resize: none;
   border: 0;
   background: transparent;
-  margin-block: 14px;
+  margin-block: 8px;
+  font-size: 16px;
 }
 .composerActions {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 15px;
+  gap: 8px;
 }
-.composerActions > span,
+.composerActions > span {
+  color: var(--muted);
+  font-size: 10px;
+  max-width: 170px;
+}
+.chatPanel .composerActions > .button {
+  width: auto;
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 13px;
+}
 .smallPrint {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 10px;
+  padding: 10px 16px;
+  line-height: 1.5;
+  flex-shrink: 0;
 }
-.smallPrint {
-  margin-top: 16px;
+.footerChat {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+}
+.footerChat:hover {
+  color: var(--gold-light);
+}
+.contactFooter {
+  padding-bottom: 100px;
+}
+@media (max-width: 480px) {
+  .chatWidget {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .chatPanel {
+    width: calc(100vw - 24px);
+    height: min(660px, calc(100dvh - 90px));
+  }
+  .guideScroll {
+    padding: 12px;
+  }
+  .chatHeader {
+    padding: 10px 12px;
+  }
 }
 @media (max-width: 1200px) {
   :root {
@@ -1283,6 +1475,12 @@ textarea:focus-visible {
   }
 }
 @media (max-width: 760px) {
+  .chatWidget {
+    bottom: calc(90px + env(safe-area-inset-bottom));
+  }
+  .chatPanel {
+    height: min(660px, calc(100dvh - 170px - env(safe-area-inset-bottom)));
+  }
   :root {
     --sidebar: 0px;
   }
@@ -1607,9 +1805,6 @@ textarea:focus-visible {
   }
   .challengeCard {
     padding: 24px;
-  }
-  .guideWrap {
-    padding: 40px 24px;
   }
   .guideComposer {
     padding: 20px;

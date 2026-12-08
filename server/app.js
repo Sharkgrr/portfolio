@@ -89,7 +89,7 @@ export function createChatServer({
     }
     if (!configured) {
       return sendJson(response, 503, {
-        error: 'AI guide is not configured. Explore the curated notes below instead.',
+        error: 'The guide endpoint is disabled. Use the local portfolio search.',
       })
     }
 
@@ -117,7 +117,7 @@ export function createChatServer({
     } catch {
       const status = abortSignal.reason?.name === 'TimeoutError' ? 504 : 502
       sendJson(response, status, {
-        error: 'The AI guide is unavailable. You can still explore the curated notes.',
+        error: 'The guide endpoint is unavailable. Use the local portfolio search.',
       })
     } finally {
       response.off('close', onClose)

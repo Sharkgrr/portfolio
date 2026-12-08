@@ -1,5 +1,5 @@
-import { createContext, useContext, useEffect, useRef } from 'react'
-import { Compass, Square } from 'lucide-react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { Square } from 'lucide-react'
 import {
   ThreadPrimitive,
   ComposerPrimitive,
@@ -11,6 +11,7 @@ import {
 } from '@assistant-ui/react'
 import { portfolioChatAdapter } from './chatAdapter.js'
 import { resolveSources } from '../shared/guideSources.js'
+import JobFitForm from './components/JobFitForm.jsx'
 
 const OpenWorkContext = createContext(null)
 
@@ -24,8 +25,8 @@ function GuideMessage() {
       <span className="eyebrow">
         {isUser
           ? 'Your question'
-          : custom?.curated
-            ? 'Curated notes / AI offline'
+          : custom?.local
+            ? 'Portfolio notes / local search'
             : 'Portfolio guide'}
       </span>
       <div className="messageText">
@@ -33,9 +34,7 @@ function GuideMessage() {
       </div>
       {!isUser && sources.length > 0 && (
         <div className="guideSources" aria-label="Related experience">
-          <span className="eyebrow">
-            {custom?.curated ? 'Explore these notes' : 'Experience cited by the guide'}
-          </span>
+          <span className="eyebrow">Related documented experience</span>
           {sources.map((source) => (
             <button key={source.id} className="guideSource" onClick={() => openWork(source.caseId)}>
               <strong>{source.source}</strong>
@@ -53,73 +52,124 @@ function GuideMessage() {
 }
 
 function Guide({ question }) {
+  const [mode, setMode] = useState('chat')
+  const [conversation, setConversation] = useState(0)
   const aui = useAui()
   const thread = aui.thread()
   const isRunning = useAuiState((state) => state.thread.isRunning)
   const isEmpty = useAuiState((state) => state.thread.isEmpty)
   const lastQuestion = useRef(null)
+  const scrollArea = useRef(null)
+  const followLatest = useRef(true)
+  const messageCount = useAuiState((state) => state.thread.messages.length)
+  useEffect(() => {
+    if (mode === 'chat' && followLatest.current && scrollArea.current) {
+      scrollArea.current.scrollTop = scrollArea.current.scrollHeight
+    }
+  }, [messageCount, isRunning, mode])
+  useEffect(() => {
+    if (mode === 'job' && scrollArea.current) scrollArea.current.scrollTop = 0
+  }, [mode])
   useEffect(() => {
     if (!question || lastQuestion.current === question.id) return
     lastQuestion.current = question.id
+    setMode('chat')
+    followLatest.current = true
     aui.thread().cancelRun()
     aui.thread().append({ role: 'user', content: [{ type: 'text', text: question.text }] })
   }, [aui, question])
   return (
-    <section className="guidePage" aria-labelledby="guide-title">
-      <div className="pageHeading">
-        <span className="eyebrow">
-          <Compass size={16} /> A conversation with context
-        </span>
-        <h1 id="guide-title">Explore the experience behind the code.</h1>
-        <p>
-          Ask about my APIs, production support or cloud delivery. Follow the references to explore
-          the work behind an answer.
-        </p>
-      </div>
+    <div className="guidePage">
       <ThreadPrimitive.Root className="guideThread">
-        {isEmpty && (
-          <div className="guideStarters">
-            {[
-              'What Java and Kotlin APIs has Raphaela worked on?',
-              'What experience does Raphaela have investigating production issues?',
-              'How has Raphaela used Terraform and CI/CD?',
-              'Which parts of her backend experience would be useful to discuss in an interview?',
-            ].map((prompt) => (
-              <button
-                className="textChoice"
-                key={prompt}
-                onClick={() =>
-                  thread.append({ role: 'user', content: [{ type: 'text', text: prompt }] })
-                }
-              >
-                {prompt}
-              </button>
-            ))}
-          </div>
-        )}
-        <div
-          className="guideMessages"
-          role="log"
-          aria-label="Conversation with the portfolio guide"
-          aria-live="polite"
-        >
-          <ThreadPrimitive.Messages
-            components={{ UserMessage: GuideMessage, AssistantMessage: GuideMessage }}
-          />
+        <div className="guideModes" role="group" aria-label="Guide mode">
+          <button aria-pressed={mode === 'chat'} onClick={() => setMode('chat')}>
+            Ask about experience
+          </button>
+          <button aria-pressed={mode === 'job'} onClick={() => setMode('job')}>
+            Compare a job
+          </button>
         </div>
-        {isRunning && (
-          <p className="guideStatus" role="status">
-            Connecting your question to my work…
-          </p>
-        )}
-        <ComposerPrimitive.Root className="guideComposer">
+        <div
+          className="guideScroll"
+          ref={scrollArea}
+          onScroll={(event) => {
+            const area = event.currentTarget
+            followLatest.current = area.scrollHeight - area.scrollTop - area.clientHeight < 80
+          }}
+        >
+          <div hidden={mode !== 'job'}>
+            <JobFitForm
+              key={conversation}
+              disabled={isRunning}
+              onSend={(text) => {
+                followLatest.current = true
+                setMode('chat')
+                thread.append({ role: 'user', content: [{ type: 'text', text }] })
+              }}
+            />
+          </div>
+          <div hidden={mode !== 'chat'}>
+            {isEmpty && (
+              <div className="guideStarters">
+                <p>
+                  Hi! Explore my backend experience, production support and cloud delivery. What
+                  would you like to know?
+                </p>
+                {[
+                  'What Java and Kotlin APIs has Raphaela worked on?',
+                  'What experience does Raphaela have investigating production issues?',
+                  'How has Raphaela used Terraform and CI/CD?',
+                ].map((prompt) => (
+                  <button
+                    className="textChoice"
+                    key={prompt}
+                    onClick={() =>
+                      thread.append({ role: 'user', content: [{ type: 'text', text: prompt }] })
+                    }
+                  >
+                    {prompt}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div
+              className="guideMessages"
+              role="log"
+              aria-label="Conversation with the portfolio guide"
+              aria-live="polite"
+            >
+              <ThreadPrimitive.Messages
+                components={{ UserMessage: GuideMessage, AssistantMessage: GuideMessage }}
+              />
+            </div>
+            {isRunning && (
+              <p className="guideStatus" role="status">
+                Searching my portfolio notes…
+              </p>
+            )}
+            {!isEmpty && (
+              <button
+                className="plainButton"
+                onClick={() => {
+                  thread.cancelRun()
+                  thread.reset()
+                  setConversation((value) => value + 1)
+                  followLatest.current = true
+                }}
+              >
+                Start a new conversation
+              </button>
+            )}
+          </div>
+        </div>
+        <ComposerPrimitive.Root className="guideComposer" hidden={mode !== 'chat'}>
           <label className="eyebrow" htmlFor="guide-question">
             What would you like to explore?
           </label>
           <ComposerPrimitive.Input
             id="guide-question"
             placeholder="Ask a question about my work…"
-            rows={3}
+            rows={2}
             maxLength={1000}
             submitOnEnter
           />
@@ -130,30 +180,16 @@ function Guide({ question }) {
                 <Square size={14} /> Stop
               </ComposerPrimitive.Cancel>
             ) : (
-              <ComposerPrimitive.Send className="button primary">
-                Ask the guide
-              </ComposerPrimitive.Send>
+              <ComposerPrimitive.Send className="button primary">Send</ComposerPrimitive.Send>
             )}
           </div>
         </ComposerPrimitive.Root>
-        {!isEmpty && (
-          <button
-            className="plainButton"
-            onClick={() => {
-              thread.cancelRun()
-              thread.reset()
-            }}
-          >
-            Start a new conversation
-          </button>
-        )}
       </ThreadPrimitive.Root>
       <p className="smallPrint">
-        AI guide powered by Mastra. Responses may contain mistakes. Questions are sent to the AI
-        provider. Curated notes are available when the guide is offline. Missing information means
-        it is not documented here, not that I lack the skill.
+        Searches the portfolio text on your device. No AI service receives your questions. Missing
+        evidence means undocumented experience, not a missing skill.
       </p>
-    </section>
+    </div>
   )
 }
 

@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "concurrently -k -n web,agent \"npm:dev:web\" \"npm:dev:agent\"",
+    "dev": "npm run dev:web",
     "dev:web": "vite --host 127.0.0.1",
     "dev:agent": "node --env-file-if-exists=.env server/index.js",
     "test": "node --test tests/*.test.js",
@@ -15,16 +15,15 @@
   },
   "dependencies": {
     "@assistant-ui/react": "^0.15.38",
-    "@mastra/core": "^1.85.0",
     "aws-rum-web": "^3.2.1",
     "lucide-react": "^0.545.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "shimmer": "^1.2.1"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^5.0.4",
-    "concurrently": "^10.0.7",
     "prettier": "^3.10.2",
     "vite": "^7.1.10"
   },

@@ -1,14 +1,14 @@
 # Portfolio
 
-Raphaela Oliveira's portfolio, built with React and Vite. It includes experience walkthroughs, engineering challenges, a contextual AI guide and CloudWatch RUM monitoring.
+Raphaela Oliveira's portfolio, built with React and Vite. It includes experience walkthroughs, engineering challenges, a local portfolio search guide and CloudWatch RUM monitoring.
 
 ## Development
 
-Requires Node >=22.13. Install dependencies with `npm ci`, copy `.env.example` to `.env`, and set `OPENAI_API_KEY` to enable the AI guide. Run `npm run dev` to start the frontend and Node server together. Without a provider key, the guide uses explicit curated notes.
+Requires Node >=22.13. Install dependencies with `npm ci` and run `npm run dev`. The chat searches bundled public portfolio facts directly in the browser; no API server, provider account or API key is required.
 
 | Command                | Purpose                                                      |
 | ---------------------- | ------------------------------------------------------------ |
-| `npm run dev`          | Start Vite and the guide server                              |
+| `npm run dev`          | Start the Vite frontend and local chat                       |
 | `npm run dev:web`      | Start only the frontend                                      |
 | `npm test`             | Run route, chat, HTTP server and monitoring regression tests |
 | `npm run format`       | Format application code, tests and workflows                 |
@@ -25,28 +25,27 @@ Requires Node >=22.13. Install dependencies with `npm ci`, copy `.env.example` t
 - `src/portfolio.css`: the active interface stylesheet.
 - `shared/experience.js`: public experience records with stable IDs, skills and linked case IDs, shared by the guide and portfolio summaries. Add only documented facts; missing evidence does not establish a missing skill.
 - `src/portfolioContent.js` and `src/roleFitKnowledge.js`: illustrative walkthroughs and curated answers derived from the shared experience records.
-- `src/chatAdapter.js`: Assistant UI adapter and bounded conversation history.
-- `server/index.js`: Mastra agent configuration and server startup.
+- `src/chatAdapter.js`: local Assistant UI adapter and bounded conversation history.
+- `shared/localGuide.js`: local term matching, contextual topic lookup and job comparisons.
+- `shared/guideBackground.js`: bilingual answers across 24 topics, with provenance in the published résumé, portfolio pages and project infrastructure. Distinguishes implemented work, evaluated options and listed skills.
+- `docs/raphaela.md`: readable reference of the public profile and experience facts.
+- `server/index.js`: optional local-search compatibility endpoint; no AI provider.
 - `server/app.js`: HTTP transport, validation, CORS and request cancellation.
 - `shared/chatProtocol.js`: conversation limits shared by the frontend and server.
 - `infra/rum/`: CloudWatch monitor and Cognito/IAM permissions for browser telemetry.
 - `infra/bootstrap/`: S3 remote state, GitHub OIDC roles and the browser permissions boundary.
 
-## AI guide and deployment
+## Local guide and deployment
 
-The guide loads on demand and retains its conversation while navigating between sections. Work and challenge buttons can send a contextual question to it. Verified experience is distinct from illustrative engineering scenarios. Responses may contain mistakes; the interface explicitly falls back to curated notes on service failure.
+The guide opens from the bottom-right button on every page, loads on demand, and retains the conversation while minimized or navigating. Legacy `#role-fit` links open it. Related experience cards open the corresponding work walkthrough.
 
-The guide can cite experience records with `[experience:record-id]`. The server removes these markers and resolves only known IDs into source metadata. The client reconstructs source cards from its own experience base; selecting a card opens the corresponding work walkthrough without resetting the conversation. References indicate evidence selected by the model, not independent verification of its answer. Missing information must be described as undocumented rather than a missing qualification.
+Answers come from `shared/guideBackground.js` and `shared/experience.js`, using topic ranking and aliases in English and Portuguese. Questions cover AWS services, technologies, employers, projects, results, testing, security, education, training, awards and contact. Short follow-ups can reuse the previous topic. Unknown details are explicitly undocumented; the guide does not generate facts, access private chat history or call an AI service. This is bounded text retrieval, not a general-purpose language model. After updating the background records, regenerate the readable reference with `node scripts/generate-guide-notes.js`.
 
-Offline notes have a distinct message label and project references. Timeout and busy responses explain why the generated answer is unavailable. These notes relate to the latest question and do not constitute a contextual AI response. Source metadata is not sent back as conversation text.
+**Compare a job** accepts pasted text or a text PDF (up to 5 MB and 15 pages). PDF.js loads on demand and extracts text locally for review. Descriptions over 3,500 characters must be shortened explicitly. Scanned PDFs need pasted text; OCR is not included. The comparison lists exact documented technology mentions, related records and the requirements still needing confirmation. It does not infer compatibility percentages or years of experience.
 
-Conversation history is limited to 11 nonempty messages, 4,000 characters per message and 20,000 UTF-8 bytes per request. Older messages are discarded first to stay within the server budget. The server cancels provider requests when the visitor disconnects or the request times out.
+Questions, job descriptions and PDFs stay in browser memory and are not sent to the chat API or an AI provider. Reloading clears the conversation. CloudWatch RUM monitoring remains separate and does not collect request/response bodies.
 
-The Node server binds to loopback by default and reads its provider key from server-side environment variables. For GitHub Pages, host the Node API separately, configure its `HOST` for that host, and set `ALLOWED_ORIGIN=https://sharkgrr.github.io`. Set the GitHub Actions repository variable `VITE_CHAT_API_URL` to the API's HTTPS `/api/chat` URL, then build and deploy again. Local Vite development proxies `/api` to port 4111.
-
-Only public configuration uses the `VITE_` prefix. Visitor questions are sent to the server and AI provider; conversation text is not included in RUM HTTP request bodies.
-
-The **Deploy Portfolio** workflow checks formatting, runs tests, builds the frontend and publishes GitHub Pages on `release-candidate`. Its manual trigger uses the selected branch.
+Run `npm run dev` locally. GitHub Pages serves the entire guide as static files; `OPENAI_API_KEY` and `VITE_CHAT_API_URL` are no longer used. The optional `npm run dev:agent` command serves the same local retrieval logic for API compatibility. The Deploy Portfolio workflow checks formatting, tests and builds before publishing on `release-candidate`.
 
 ## Production monitoring
 

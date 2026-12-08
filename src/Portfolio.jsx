@@ -1,4 +1,5 @@
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
+import ChatWidget from './components/ChatWidget.jsx'
 import { getRouteTitle, resolveRoute } from './routes.js'
 import { Footer, PageHeader, Sidebar } from './components/Navigation.jsx'
 import Overview from './pages/Overview.jsx'
@@ -9,22 +10,28 @@ import Learning from './pages/Learning.jsx'
 import Challenge from './pages/Challenge.jsx'
 import Toolkit from './pages/Toolkit.jsx'
 
-const RoleFit = lazy(() => import('./RoleFit.jsx'))
 const readRoute = () => resolveRoute(window.location.hash)
 
 export default function Portfolio({ monitoring }) {
   const [route, setRoute] = useState(readRoute)
-  const [guideOpened, setGuideOpened] = useState(false)
+  const [guideOpened, setGuideOpened] = useState(() => window.location.hash === '#role-fit')
   const [guideQuestion, setGuideQuestion] = useState(null)
   const [selectedCase, setSelectedCase] = useState(null)
   useEffect(() => {
-    const syncRoute = () => setRoute(readRoute())
+    const syncRoute = () => {
+      if (window.location.hash === '#role-fit') {
+        setGuideOpened(true)
+        window.history.replaceState(null, '', `#${route}`)
+        return
+      }
+      setRoute(readRoute())
+    }
+    if (window.location.hash === '#role-fit') syncRoute()
     window.addEventListener('hashchange', syncRoute)
     return () => window.removeEventListener('hashchange', syncRoute)
-  }, [])
+  }, [route])
   useEffect(() => {
     monitoring.recordPageView(route)
-    if (route === 'role-fit') setGuideOpened(true)
     const title = getRouteTitle(route)
     document.title = `${title} — Raphaela Oliveira | Software Engineer`
     document.getElementById('content')?.focus({ preventScroll: true })
@@ -32,9 +39,10 @@ export default function Portfolio({ monitoring }) {
   }, [route, monitoring])
   function ask(text) {
     setGuideQuestion({ id: crypto.randomUUID(), text })
-    window.location.hash = 'role-fit'
+    setGuideOpened(true)
   }
   function openWork(id) {
+    setGuideOpened(false)
     setSelectedCase(id)
     window.location.hash = 'work'
   }
@@ -64,16 +72,15 @@ export default function Portfolio({ monitoring }) {
         <PageHeader route={route} />
         <main id="content" tabIndex={-1}>
           {pages[route]}
-          {(guideOpened || route === 'role-fit') && (
-            <div className="guideWrap" hidden={route !== 'role-fit'}>
-              <Suspense fallback={<p role="status">Opening the guide…</p>}>
-                <RoleFit question={guideQuestion} openWork={openWork} />
-              </Suspense>
-            </div>
-          )}
         </main>
-        <Footer />
+        <Footer openGuide={() => setGuideOpened(true)} />
       </div>
+      <ChatWidget
+        open={guideOpened}
+        setOpen={setGuideOpened}
+        question={guideQuestion}
+        openWork={openWork}
+      />
     </div>
   )
 }

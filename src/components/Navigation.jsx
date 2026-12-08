@@ -74,7 +74,7 @@ export function PageHeader({ route }) {
   )
 }
 
-export function Footer() {
+export function Footer({ openGuide }) {
   return (
     <footer className="contactFooter">
       <Eyebrow>Let’s connect / software engineering</Eyebrow>
@@ -85,9 +85,9 @@ export function Footer() {
       <div className="footerMeta">
         <span>Raphaela Oliveira / Melbourne, FL</span>
         <div>
-          <a href="#role-fit">
+          <button className="footerChat" onClick={openGuide}>
             Ask the guide <ArrowUpRight size={13} />
-          </a>
+          </button>
           <a href={resumeUrl} download="Raphaela-Oliveira-Resume.pdf">
             Résumé <Download size={13} />
           </a>
