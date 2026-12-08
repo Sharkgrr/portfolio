@@ -1,4 +1,3 @@
-
 name: Deploy Portfolio
 
 on:
@@ -26,6 +25,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run format:check
+      - run: npm test
       - run: npm run build
         env:
           VITE_RUM_APP_MONITOR_ID: ${{ vars.VITE_RUM_APP_MONITOR_ID }}

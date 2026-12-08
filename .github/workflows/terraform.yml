@@ -1,0 +1,128 @@
+name: Terraform RUM
+
+on:
+  push:
+    branches: [release-candidate, feat/cloudwatch-rum]
+    paths:
+      - infra/**
+      - .github/workflows/terraform.yml
+  pull_request:
+    branches: [release-candidate]
+    paths:
+      - infra/**
+      - .github/workflows/terraform.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Every branch uses the same state. Never cancel an active apply.
+concurrency:
+  group: terraform-rum-production
+  cancel-in-progress: false
+
+env:
+  TF_IN_AUTOMATION: 'true'
+  TF_INPUT: 'false'
+  AWS_REGION: us-east-1
+
+jobs:
+  validate:
+    name: Format and validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.14.8
+          terraform_wrapper: false
+      - run: terraform fmt -check -recursive infra
+      - run: terraform -chdir=infra/bootstrap init -backend=false -lockfile=readonly
+      - run: terraform -chdir=infra/bootstrap validate
+      - run: terraform -chdir=infra/rum init -backend=false -lockfile=readonly
+      - run: terraform -chdir=infra/rum validate
+
+  plan:
+    name: Plan with AWS OIDC
+    needs: validate
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/release-candidate' || github.ref == 'refs/heads/feat/cloudwatch-rum')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.14.8
+          terraform_wrapper: false
+      - name: Assume the plan role
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_RUM_PLAN_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: portfolio-plan-${{ github.run_id }}
+      - name: Confirm AWS identity
+        run: aws sts get-caller-identity
+      - name: Initialize the existing remote state
+        run: terraform -chdir=infra/rum init -backend-config=backend.hcl -lockfile=readonly
+      - name: Plan RUM infrastructure
+        run: |
+          terraform -chdir=infra/rum plan -out=rum.tfplan -no-color
+          terraform -chdir=infra/rum show -no-color rum.tfplan > "$RUNNER_TEMP/rum-plan.txt"
+          {
+            echo '### Terraform RUM plan'
+            echo '```terraform'
+            cat "$RUNNER_TEMP/rum-plan.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Save the exact production plan
+        if: github.ref == 'refs/heads/release-candidate'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rum-plan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: infra/rum/rum.tfplan
+          retention-days: 1
+          if-no-files-found: error
+
+  apply:
+    name: Apply production plan
+    needs: plan
+    if: github.ref == 'refs/heads/release-candidate' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: terraform-production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.14.8
+          terraform_wrapper: false
+      - name: Assume the apply role
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_RUM_APPLY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: portfolio-apply-${{ github.run_id }}
+      - name: Confirm AWS identity
+        run: aws sts get-caller-identity
+      - run: terraform -chdir=infra/rum init -backend-config=backend.hcl -lockfile=readonly
+      - uses: actions/download-artifact@v4
+        with:
+          name: rum-plan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: infra/rum
+      - name: Apply the saved plan
+        run: terraform -chdir=infra/rum apply -no-color rum.tfplan
+      - name: Show public frontend configuration
+        run: terraform -chdir=infra/rum output github_actions_variables

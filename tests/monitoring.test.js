@@ -19,7 +19,11 @@ test('development, previews, other GitHub Pages sites, missing IDs and the kill 
     [{ ...env, VITE_RUM_ENABLED: 'false' }, location],
   ]) {
     let loads = 0
-    const monitoring = createMonitoring(environment, address, { loadClient: () => { loads++ } })
+    const monitoring = createMonitoring(environment, address, {
+      loadClient: () => {
+        loads++
+      },
+    })
     await monitoring.recordPageView('overview')
     await monitoring.recordError(new Error('Ignored outside production'))
     assert.equal(loads, 0)
@@ -36,7 +40,8 @@ test('production collects all sampled sessions and successful HTTP requests with
   assert.equal(settings.config.enableXRay, false)
   assert.equal(settings.config.disableAutoPageView, true)
   assert.deepEqual(settings.config.telemetries, [
-    'errors', ['http', { recordAllRequests: true, addXRayTraceIdHeader: false }],
+    'errors',
+    ['http', { recordAllRequests: true, addXRayTraceIdHeader: false }],
   ])
   // Omitting guestRoleArn selects Cognito's enhanced flow; classic flow is disabled in Terraform.
   assert.equal(settings.config.identityPoolId, env.VITE_RUM_IDENTITY_POOL_ID)
@@ -49,13 +54,19 @@ test('navigation during SDK startup is queued, duplicate renders are ignored, an
   let constructorArgs
   const pageViews = []
   class AwsRum {
-    constructor(...args) { constructorArgs = args }
-    recordPageView(id) { pageViews.push(id) }
+    constructor(...args) {
+      constructorArgs = args
+    }
+    recordPageView(id) {
+      pageViews.push(id)
+    }
   }
   const monitoring = createMonitoring(env, location, {
     loadClient: () => {
       loads++
-      return new Promise(resolve => { resolveClient = resolve })
+      return new Promise((resolve) => {
+        resolveClient = resolve
+      })
     },
   })
   const firstView = monitoring.recordPageView('overview')
@@ -74,7 +85,13 @@ test('navigation during SDK startup is queued, duplicate renders are ignored, an
 test('React-caught errors can be forwarded to RUM', async () => {
   const errors = []
   const monitoring = createMonitoring(env, location, {
-    loadClient: async () => ({ AwsRum: class { recordError(error) { errors.push(error) } } }),
+    loadClient: async () => ({
+      AwsRum: class {
+        recordError(error) {
+          errors.push(error)
+        }
+      },
+    }),
   })
   const error = new Error('Render failed')
   await monitoring.recordError(error)
@@ -83,12 +100,36 @@ test('React-caught errors can be forwarded to RUM', async () => {
 
 test('SDK load, initialization and recording failures do not reject application work', async () => {
   for (const loadClient of [
-    async () => { throw new Error('Download failed') },
-    async () => ({ AwsRum: class { constructor() { throw new Error('Initialization failed') } } }),
-    async () => ({ AwsRum: class { recordPageView() { throw new Error('Recording failed') } } }),
+    async () => {
+      throw new Error('Download failed')
+    },
+    async () => ({
+      AwsRum: class {
+        constructor() {
+          throw new Error('Initialization failed')
+        }
+      },
+    }),
+    async () => ({
+      AwsRum: class {
+        async recordPageView() {
+          throw new Error('Async recording failed')
+        }
+      },
+    }),
+    async () => ({
+      AwsRum: class {
+        recordPageView() {
+          throw new Error('Recording failed')
+        }
+      },
+    }),
   ]) {
     const warnings = []
-    const monitoring = createMonitoring(env, location, { loadClient, warn: () => warnings.push('unavailable') })
+    const monitoring = createMonitoring(env, location, {
+      loadClient,
+      warn: () => warnings.push('unavailable'),
+    })
     await assert.doesNotReject(monitoring.recordPageView('overview'))
     assert.equal(warnings.length, 1)
   }

@@ -9,7 +9,10 @@ test('free text can match two relevant topics', () => {
   assert.equal(replyFor('We use Java and React').matches.length, 2)
 })
 test('production questions match production support', () => {
-  assert.equal(replyFor('Investigate production issues').matches[0].label, 'Investigate production issues')
+  assert.equal(
+    replyFor('Investigate production issues').matches[0].label,
+    'Investigate production issues',
+  )
 })
 test('unsupported prompts get an honest fallback, never invented facts', () => {
   assert.equal(replyFor('What is your salary?').matches.length, 0)

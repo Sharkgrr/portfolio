@@ -4,26 +4,28 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "concurrently -k -n web,agent \"npm:dev:web\" \"npm:dev:agent\"",
+    "dev": "npm run dev:web",
     "dev:web": "vite --host 127.0.0.1",
     "dev:agent": "node --env-file-if-exists=.env server/index.js",
     "test": "node --test tests/*.test.js",
+    "format": "prettier --write src server shared tests .github README.md package.json vite.config.js index.html .prettierrc.json",
+    "format:check": "prettier --check src server shared tests .github README.md package.json vite.config.js index.html .prettierrc.json",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {
     "@assistant-ui/react": "^0.15.38",
-    "@mastra/core": "^1.85.0",
-    "@vitejs/plugin-react": "^5.0.4",
     "aws-rum-web": "^3.2.1",
     "lucide-react": "^0.545.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "typescript": "^5.9.3",
-    "vite": "^7.1.10"
+    "shimmer": "^1.2.1"
   },
   "devDependencies": {
-    "concurrently": "^10.0.7"
+    "@vitejs/plugin-react": "^5.0.4",
+    "prettier": "^3.10.2",
+    "vite": "^7.1.10"
   },
   "overrides": {
     "@aws-rum/web-core": {

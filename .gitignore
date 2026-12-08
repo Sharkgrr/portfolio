@@ -7,8 +7,6 @@ dist/
 .tmp/
 .idea/
 
-backend/target/
-
 .DS_Store
 Thumbs.db
 

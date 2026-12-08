@@ -15,24 +15,31 @@ The client loads asynchronously once per page and only in a production build on 
 
 ## Provision AWS resources
 
-Install Terraform >= 1.5 and authenticate with an AWS profile/SSO session that can manage RUM app monitors, Cognito identity pools and the associated IAM roles/policies. Use the same account/profile for subsequent operations; do not put AWS credentials in frontend variables or commit them.
+The existing resources are managed by the **Terraform RUM** GitHub Actions workflow. The one-time [bootstrap](../bootstrap/README.md) creates the state backend and scoped OIDC roles. GitHub obtains temporary AWS credentials for each job; no AWS access keys or local login sessions are stored in GitHub.
+
+The workflow behaves as follows:
+
+- Pull requests targeting `release-candidate`: format and validate both Terraform modules without AWS access.
+- Infrastructure pushes or manual runs on `feat/cloudwatch-rum`: validate and run a read-only plan through OIDC.
+- Pushes affecting infrastructure on `release-candidate`, or a manual run on that branch: validate, plan, and apply the exact saved plan through the `terraform-production` environment.
+
+Concurrent runs are serialized. The plan is shown in the workflow summary; production plan artifacts expire after one day. The workflow manages `infra/rum` only. Changes to bootstrap permissions/backend resources require an administrator locally.
+
+For local administrator maintenance, use Terraform >= 1.10 and the administrator profile described in the [bootstrap guide](../bootstrap/README.md#administrator-maintenance). Authenticate to the account in `backend.hcl` and keep AWS credentials server-side.
 
 From the repository root, in PowerShell:
 
 ```powershell
-# Use your configured AWS profile. For SSO, sign in first with aws sso login.
-$env:AWS_PROFILE = 'your-profile'
-terraform -chdir=infra/rum init
+$env:AWS_PROFILE = 'portfolio-terraform'
+terraform -chdir=infra/rum init -backend-config=backend.hcl
 terraform -chdir=infra/rum plan -out=rum.tfplan
 terraform -chdir=infra/rum apply rum.tfplan
 terraform -chdir=infra/rum output github_actions_variables
 ```
 
-This creates a RUM app monitor, an unauthenticated Cognito identity pool, an IAM role, an inline policy and the pool's role attachment. The role can only call `rum:PutRumEvents` on this app monitor. The trust policy is restricted to this identity pool and unauthenticated identities. The client uses Cognito's enhanced authentication flow, so `guestRoleArn` is intentionally omitted from the frontend and the classic flow is disabled.
+This manages the existing RUM app monitor, unauthenticated Cognito identity pool, IAM role, inline policy and pool's role attachment. The role and its bootstrap-managed permissions boundary allow only `rum:PutRumEvents` on this app monitor. The trust policy is restricted to this identity pool and unauthenticated identities. The client uses Cognito's enhanced authentication flow, so `guestRoleArn` is intentionally omitted from the frontend and the classic flow is disabled.
 
-The monitor name defaults to `portfolio-production`. You can override it with `-var='app_monitor_name=your-name'` on the plan command if another stack already uses that name. Do not create a duplicate monitor manually in the console before applying this stack.
-
-The initial state is local. Preserve `infra/rum/terraform.tfstate` securely; it is required to manage or remove these resources later and is ignored by Git. For shared or automated infrastructure management, configure a remote state backend before the first apply. Commit `.terraform.lock.hcl` so provider versions remain reproducible.
+State is stored at `s3://portfolio-terraform-state-986496750610-us-east-1/rum/terraform.tfstate`. Use this existing state and the default monitor name `portfolio-production` for maintenance. Provider lock maintenance and backend access controls are documented in the bootstrap guide.
 
 ## Activate the GitHub Pages build
 
@@ -46,7 +53,7 @@ After applying, copy the three values from `github_actions_variables` to GitHub 
 
 These IDs are public client configuration, not AWS secrets. The deployment workflow already passes them to Vite and uses the Git commit SHA as the application version. Run **Deploy Portfolio** with `workflow_dispatch`, or push the reviewed changes to `release-candidate`. Changing a GitHub variable requires a new build/deployment.
 
-For a build outside GitHub Actions, set the same three variables in `.env` using `.env.example` as a reference. Monitoring still only starts when that production build runs at the expected host/path.
+For a build outside GitHub Actions, set the same three variables in `.env` using `.env.example` as a reference.
 
 ## Verify after deployment
 
@@ -58,20 +65,14 @@ For a build outside GitHub Actions, set the same three variables in `.env` using
 
 To pause collection, set the GitHub Actions variable `VITE_RUM_ENABLED` to `false`, then rebuild and deploy. To remove the AWS resources, review `terraform -chdir=infra/rum plan -destroy` before running `terraform -chdir=infra/rum destroy` with the original state/profile.
 
-100% sampling includes every eligible session and increases event volume. RUM charges depend on collected events; review usage in the AWS account after activation. Extra CloudWatch Logs copies and X-Ray tracing are not enabled by this stack.
-
 ## Local checks
 
 ```powershell
-npm test
-npm run build
-terraform -chdir=infra/rum fmt -check
-terraform -chdir=infra/rum init -backend=false
+terraform fmt -check -recursive infra
+terraform -chdir=infra/rum init -backend=false -lockfile=readonly
 terraform -chdir=infra/rum validate
 ```
 
-An AWS plan/apply and end-to-end event delivery require an authenticated AWS account; local tests/build/validate do not establish that production events have arrived.
-
-The npm overrides select patched `uuid` and `cross-spawn` releases. The RUM SDK uses the compatible UUID v4 API; `cross-spawn` is a transitive dependency of the existing Mastra server.
+For an already initialized local directory, use its configured S3 backend normally; `-backend=false` is intended for a fresh offline validation checkout. AWS plan/apply and end-to-end event delivery require authentication; local tests/build/validate do not establish that production events have arrived.
 
 References: [AWS authorization](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-RUM-get-started-authorization.html), [web client configuration](https://github.com/aws-observability/aws-rum-web/blob/main/docs/configuration.md), [Terraform RUM resource](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/rum_app_monitor).
